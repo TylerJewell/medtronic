@@ -25,8 +25,22 @@ class ConsolePagesTest extends TestKitSupport {
 
   private static final List<String> PAGES = List.of("/", "/compare", "/candidates", "/activity", "/rubric");
 
+  /** The console refuses unauthenticated callers, so tests must present credentials. */
+  @Override
+  protected akka.javasdk.testkit.TestKit.Settings testKitSettings() {
+    return super.testKitSettings().withAdditionalConfig(
+      """
+      research.console.username = "researcher"
+      research.console.password = "test-secret"
+      """
+    );
+  }
+
+  private static final String CREDENTIALS = "Basic " + java.util.Base64.getEncoder()
+    .encodeToString("researcher:test-secret".getBytes(StandardCharsets.UTF_8));
+
   private String body(String path) {
-    var response = httpClient.GET(path).invoke();
+    var response = httpClient.GET(path).addHeader("Authorization", CREDENTIALS).invoke();
     assertThat(response.httpResponse().status()).isEqualTo(StatusCodes.OK);
     assertThat(response.httpResponse().entity().getContentType().mediaType())
       .isEqualTo(MediaTypes.TEXT_HTML);
@@ -42,7 +56,7 @@ class ConsolePagesTest extends TestKitSupport {
 
   @Test
   void theStylesheetIsServedFromStaticResources() {
-    var response = httpClient.GET("/assets/console.css").invoke();
+    var response = httpClient.GET("/assets/console.css").addHeader("Authorization", CREDENTIALS).invoke();
     assertThat(response.httpResponse().status()).isEqualTo(StatusCodes.OK);
   }
 
@@ -68,14 +82,14 @@ class ConsolePagesTest extends TestKitSupport {
 
   @Test
   void anUnknownFrameworkIsNotFound() {
-    var response = httpClient.GET("/framework/does-not-exist").invoke();
+    var response = httpClient.GET("/framework/does-not-exist").addHeader("Authorization", CREDENTIALS).invoke();
     assertThat(response.httpResponse().status()).isEqualTo(StatusCodes.NOT_FOUND);
   }
 
   @Test
   void anUnknownDimensionIsNotFound() {
     propose("known-fw", "Known", "Somebody");
-    var response = httpClient.GET("/cell/known-fw/no-such-dimension").invoke();
+    var response = httpClient.GET("/cell/known-fw/no-such-dimension").addHeader("Authorization", CREDENTIALS).invoke();
     assertThat(response.httpResponse().status()).isEqualTo(StatusCodes.NOT_FOUND);
   }
 
@@ -85,6 +99,7 @@ class ConsolePagesTest extends TestKitSupport {
 
     var response = httpClient
       .POST("/candidates/declinable/reject")
+      .addHeader("Authorization", CREDENTIALS)
       .withRequestBody(FORM, "".getBytes(StandardCharsets.UTF_8))
       .invoke();
 
@@ -98,6 +113,7 @@ class ConsolePagesTest extends TestKitSupport {
 
     var response = httpClient
       .POST("/candidates/declined/reject")
+      .addHeader("Authorization", CREDENTIALS)
       .withRequestBody(FORM, "reason=Not+an+agent+framework".getBytes(StandardCharsets.UTF_8))
       .invoke();
 
@@ -113,11 +129,56 @@ class ConsolePagesTest extends TestKitSupport {
 
     var response = httpClient
       .POST("/candidates/sourceless/accept")
+      .addHeader("Authorization", CREDENTIALS)
       .withRequestBody(FORM, "".getBytes(StandardCharsets.UTF_8))
       .invoke();
 
     assertThat(response.httpResponse().status()).isEqualTo(StatusCodes.BAD_REQUEST);
     assertThat(state("sourceless").state()).isEqualTo(Framework.State.PROPOSED);
+  }
+
+  @Test
+  void anUnauthenticatedReaderIsChallengedRatherThanServed() {
+    var response = httpClient.GET("/compare").invoke();
+
+    assertThat(response.httpResponse().status()).isEqualTo(StatusCodes.UNAUTHORIZED);
+    assertThat(response.httpResponse().getHeader("WWW-Authenticate")).isPresent();
+    assertThat(response.httpResponse().getHeader("WWW-Authenticate").get().value())
+      .contains("Basic realm=");
+  }
+
+  @Test
+  void anUnauthenticatedCallerCannotStartWorkOrDeclineACandidate() {
+    // These were the routes that cost money and quietly narrowed the watchlist when left open.
+    propose("protected-fw", "Protected", "Somebody");
+
+    var discovery = httpClient
+      .POST("/discovery/run")
+      .withRequestBody(FORM, "topic=anything".getBytes(StandardCharsets.UTF_8))
+      .invoke();
+    var rejection = httpClient
+      .POST("/candidates/protected-fw/reject")
+      .withRequestBody(FORM, "reason=drive+by".getBytes(StandardCharsets.UTF_8))
+      .invoke();
+
+    assertThat(discovery.httpResponse().status()).isEqualTo(StatusCodes.UNAUTHORIZED);
+    assertThat(rejection.httpResponse().status()).isEqualTo(StatusCodes.UNAUTHORIZED);
+    assertThat(state("protected-fw").state()).isEqualTo(Framework.State.PROPOSED);
+  }
+
+  @Test
+  void thePasswordIsNotRevealedByTheChallenge() {
+    var body = httpClient.GET("/").invoke();
+    assertThat(body.body().utf8String()).doesNotContain("test-secret");
+  }
+
+  @Test
+  void wrongCredentialsAreRefused() {
+    var wrong = "Basic " + java.util.Base64.getEncoder()
+      .encodeToString("researcher:not-the-password".getBytes(StandardCharsets.UTF_8));
+    var response = httpClient.GET("/").addHeader("Authorization", wrong).invoke();
+
+    assertThat(response.httpResponse().status()).isEqualTo(StatusCodes.UNAUTHORIZED);
   }
 
   @Test
@@ -127,7 +188,7 @@ class ConsolePagesTest extends TestKitSupport {
     propose("hostile", hostile, "<img src=x onerror=alert(1)>");
     withSource("hostile");
 
-    var page = httpClient.GET("/framework/hostile").invoke();
+    var page = httpClient.GET("/framework/hostile").addHeader("Authorization", CREDENTIALS).invoke();
     var html = page.body().utf8String();
 
     assertThat(html).doesNotContain("<script>alert");

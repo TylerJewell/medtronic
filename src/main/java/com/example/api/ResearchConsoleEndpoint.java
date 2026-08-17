@@ -23,14 +23,17 @@ import com.example.application.FrameworkDirectoryView;
 import com.example.application.FrameworkDirectoryView.FrameworkRow;
 import com.example.application.FrameworkEntity;
 import com.example.application.FrameworkResearcher;
+import com.example.application.ResearchActivityEntity;
 import com.example.application.ResearchTasks;
 import com.example.application.RubricEntity;
 import com.example.application.RubricSeed;
 import com.example.application.SourceSnapshotEntity;
 import com.example.domain.Assessment;
 import com.example.domain.Framework;
+import com.example.domain.ResearchActivity;
 import com.example.domain.Rubric;
 import com.example.domain.SourceSnapshot;
+import com.typesafe.config.Config;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -53,15 +56,20 @@ import java.util.stream.Collectors;
 public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
 
   private final ComponentClient componentClient;
+  private final ConsoleAuth auth;
 
-  public ResearchConsoleEndpoint(ComponentClient componentClient) {
+  public ResearchConsoleEndpoint(ComponentClient componentClient, Config config) {
     this.componentClient = componentClient;
+    this.auth = new ConsoleAuth(config);
   }
 
   // ---------------------------------------------------------------- pages
 
   @Get("/")
   public HttpResponse watchlist() {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     var rubric = rubric();
     var all = allFrameworks();
     var tracked = withState(all, Framework.State.TRACKED);
@@ -78,6 +86,9 @@ public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
 
   @Get("/compare")
   public HttpResponse compare() {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     var rubric = rubric();
     var all = allFrameworks();
     var requested = requestContext().queryParams().getString("frameworks").orElse(null);
@@ -108,6 +119,9 @@ public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
 
   @Get("/cell/{frameworkId}/{dimensionId}")
   public HttpResponse cell(String frameworkId, String dimensionId) {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     var framework = framework(frameworkId);
     if (!framework.exists()) return Html.notFound("No such framework: " + frameworkId);
 
@@ -126,16 +140,25 @@ public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
 
   @Get("/framework/{frameworkId}")
   public HttpResponse frameworkDetail(String frameworkId) {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     return frameworkPage(frameworkId);
   }
 
   @Get("/rubric")
   public HttpResponse rubricPage() {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     return Html.ok(RubricPage.render(rubric()));
   }
 
   @Get("/candidates")
   public HttpResponse candidates() {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     var all = allFrameworks();
     return Html.ok(
       CandidatesPage.render(
@@ -148,15 +171,25 @@ public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
 
   @Get("/activity")
   public HttpResponse activity() {
-    // Running tasks are reported by the runtime's task store; until a research run has been
-    // started there is nothing to show, and the page says so rather than rendering an empty table.
-    return Html.ok(ActivityPage.render(List.of()));
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
+    var tracked = componentClient
+      .forKeyValueEntity(ResearchActivityEntity.ID)
+      .method(ResearchActivityEntity::get)
+      .invoke();
+
+    var running = tracked.recent().stream().map(this::describe).toList();
+    return Html.ok(ActivityPage.render(running));
   }
 
   // ------------------------------------------------------------ mutations
 
   @Post("/candidates/{frameworkId}/accept")
   public HttpResponse accept(String frameworkId, HttpEntity.Strict body) {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     var framework = framework(frameworkId);
     if (!framework.exists()) return Html.notFound("No such framework: " + frameworkId);
 
@@ -174,6 +207,9 @@ public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
 
   @Post("/candidates/{frameworkId}/reject")
   public HttpResponse reject(String frameworkId, HttpEntity.Strict body) {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     var reason = FormData.parse(body).get("reason");
     if (reason == null) {
       // Refused rather than defaulted: the reason is what stops the candidate being re-proposed,
@@ -194,6 +230,9 @@ public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
 
   @Post("/framework/{frameworkId}/research")
   public HttpResponse research(String frameworkId, HttpEntity.Strict body) {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     var framework = framework(frameworkId);
     if (!framework.exists()) return Html.notFound("No such framework: " + frameworkId);
     startResearch(frameworkId);
@@ -202,16 +241,20 @@ public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
 
   @Post("/discovery/run")
   public HttpResponse runDiscovery(HttpEntity.Strict body) {
+    var denied = auth.reject(requestContext());
+    if (denied.isPresent()) return denied.get();
+
     var topic = FormData.parse(body).get("topic");
     if (topic == null) return Html.badRequest("Name the problem space to search.");
 
-    componentClient
+    var taskId = componentClient
       .forAutonomousAgent(CandidateScout.class, UUID.randomUUID().toString())
       .runSingleTask(
         ResearchTasks.DISCOVER_CANDIDATES.instructions(
           "Find frameworks in this problem space that are missing from the watchlist: " + topic
         )
       );
+    track(taskId, ResearchActivity.Kind.DISCOVER_CANDIDATES, topic);
     return Html.seeOther("/activity");
   }
 
@@ -246,6 +289,48 @@ public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
           "Assess framework '" + frameworkId + "' on every dimension below.\n\n" + dimensions
         )
       );
+  }
+
+  /** Remembers a started run so the activity page can report it. */
+  private void track(String taskId, ResearchActivity.Kind kind, String subject) {
+    componentClient
+      .forKeyValueEntity(ResearchActivityEntity.ID)
+      .method(ResearchActivityEntity::started)
+      .invoke(new ResearchActivity.TrackedTask(taskId, kind, subject, Instant.now()));
+  }
+
+  /**
+   * Reads a tracked run's current status from the runtime.
+   *
+   * <p>Status is asked for rather than stored, so the page cannot show a run as in progress after
+   * it has finished. A task the runtime no longer knows about is reported as unknown rather than
+   * omitted — silently dropping it would make the page look emptier than the truth.
+   */
+  private ActivityPage.Running describe(ResearchActivity.TrackedTask task) {
+    String status;
+    try {
+      var snapshot = switch (task.kind()) {
+        case RESEARCH_FRAMEWORK -> componentClient
+          .forTask(task.taskId())
+          .get(ResearchTasks.RESEARCH_FRAMEWORK);
+        case DISCOVER_CANDIDATES -> componentClient
+          .forTask(task.taskId())
+          .get(ResearchTasks.DISCOVER_CANDIDATES);
+      };
+      status = snapshot.status().name().toLowerCase().replace('_', ' ');
+    } catch (RuntimeException e) {
+      status = "unknown";
+    }
+    var subject = task.kind() == ResearchActivity.Kind.DISCOVER_CANDIDATES
+      ? "discovery: " + task.subject()
+      : task.subject();
+    return new ActivityPage.Running(
+      task.taskId(),
+      subject,
+      task.kind() == ResearchActivity.Kind.RESEARCH_FRAMEWORK ? null : "—",
+      status,
+      task.startedAt().toString()
+    );
   }
 
   private Framework framework(String frameworkId) {

@@ -10,11 +10,13 @@ import com.example.application.FrameworkEntity;
 import com.example.application.SourceSnapshotEntity;
 import com.example.domain.AssessmentOutcome;
 import com.example.domain.Evidence;
+import com.example.domain.EvidenceGrounding;
 import com.example.domain.Grade;
 import com.example.domain.SourceRef;
 import com.example.domain.SourceRef.SourceKind;
 import com.example.domain.SourceSnapshot;
 import com.example.domain.SourceSnapshot.RetrievalOutcome;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -34,8 +36,22 @@ class ComparisonRenderingTest extends TestKitSupport {
     "Agent and task state is persisted along the way, so work survives crashes and restarts.";
   private static final String QUOTE = "work survives crashes and restarts";
 
+  /** The console refuses unauthenticated callers, so tests must present credentials. */
+  @Override
+  protected akka.javasdk.testkit.TestKit.Settings testKitSettings() {
+    return super.testKitSettings().withAdditionalConfig(
+      """
+      research.console.username = "researcher"
+      research.console.password = "test-secret"
+      """
+    );
+  }
+
+  private static final String CREDENTIALS = "Basic " + java.util.Base64.getEncoder()
+    .encodeToString("researcher:test-secret".getBytes(StandardCharsets.UTF_8));
+
   private String get(String path) {
-    return httpClient.GET(path).invoke().body().utf8String();
+    return httpClient.GET(path).addHeader("Authorization", CREDENTIALS).invoke().body().utf8String();
   }
 
   private void seedGradedFramework() {
@@ -43,14 +59,13 @@ class ComparisonRenderingTest extends TestKitSupport {
       .forKeyValueEntity(SNAPSHOT_ID)
       .method(SourceSnapshotEntity::store)
       .invoke(
-        new SourceSnapshot(
+        SourceSnapshot.retrieved(
           SNAPSHOT_ID,
           "https://independent-review.example/agents",
           Instant.now(),
           null,
           "hash",
-          SOURCE_TEXT,
-          RetrievalOutcome.RETRIEVED
+          SOURCE_TEXT
         )
       );
 
@@ -80,12 +95,7 @@ class ComparisonRenderingTest extends TestKitSupport {
             Grade.FIRST_CLASS,
             List.of(Evidence.fromPublicSource(SNAPSHOT_ID, QUOTE, false))
           ),
-          List.of(
-            new SourceSnapshot(
-              SNAPSHOT_ID, "https://independent-review.example/agents", Instant.now(), null,
-              "hash", SOURCE_TEXT, RetrievalOutcome.RETRIEVED
-            )
-          ),
+          List.of(EvidenceGrounding.window(SNAPSHOT_ID, SOURCE_TEXT, QUOTE).orElseThrow()),
           null,
           false
         )

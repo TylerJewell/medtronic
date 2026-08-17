@@ -87,14 +87,13 @@ public class RetrievalTools {
       }
 
       var text = stripMarkup(response.body());
-      var snapshot = new SourceSnapshot(
+      var snapshot = SourceSnapshot.retrieved(
         snapshotId(url),
         url,
         Instant.now(),
         null,
         Integer.toHexString(text.hashCode()),
-        text,
-        RetrievalOutcome.RETRIEVED
+        text
       );
       store(snapshot);
 
@@ -118,7 +117,7 @@ public class RetrievalTools {
   }
 
   private SourceSnapshot failedSnapshot(String url, RetrievalOutcome outcome) {
-    return new SourceSnapshot(snapshotId(url), url, Instant.now(), null, "", "", outcome);
+    return SourceSnapshot.unread(snapshotId(url), url, Instant.now(), outcome);
   }
 
   /**

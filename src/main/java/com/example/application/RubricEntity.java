@@ -24,7 +24,8 @@ public class RubricEntity extends EventSourcedEntity<Rubric, RubricEntity.Rubric
   }
 
   public Effect<Done> addDimension(Rubric.Dimension dimension) {
-    if (currentState().find(dimension.dimensionId()).isPresent()) {
+    // Decided here, before the event exists. applyEvent must stay total so replay cannot fail.
+    if (currentState().alreadyHas(dimension.dimensionId())) {
       return effects().reply(Done.getInstance());
     }
     return effects()
@@ -49,7 +50,7 @@ public class RubricEntity extends EventSourcedEntity<Rubric, RubricEntity.Rubric
   @Override
   public Rubric applyEvent(RubricEvent event) {
     return switch (event) {
-      case RubricEvent.DimensionAdded e -> currentState().withDimension(e.dimension());
+      case RubricEvent.DimensionAdded e -> currentState().appended(e.dimension());
       case RubricEvent.DimensionRetired e -> currentState().retire(e.dimensionId());
     };
   }

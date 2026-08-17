@@ -6,7 +6,9 @@ import akka.javasdk.testkit.EventSourcedTestKit;
 import com.example.domain.AssessmentEvent;
 import com.example.domain.AssessmentOutcome;
 import com.example.domain.Evidence;
+import com.example.domain.EvidenceGrounding;
 import com.example.domain.Grade;
+import com.example.domain.GroundingWindow;
 import com.example.domain.SourceSnapshot;
 import com.example.domain.SourceSnapshot.RetrievalOutcome;
 import java.time.Instant;
@@ -23,14 +25,25 @@ class AssessmentEntityTest {
     "Agent and task state is persisted along the way, so work survives crashes and restarts.";
 
   private static SourceSnapshot snapshot() {
-    return new SourceSnapshot(
-      "snap-1", "https://doc.akka.io/x", Instant.now(), null, "h", TEXT, RetrievalOutcome.RETRIEVED
+    return SourceSnapshot.retrieved(
+      "snap-1", "https://doc.akka.io/x", Instant.now(), null, "h", TEXT
     );
+  }
+
+  /** The bounded slice a caller cuts from stored text; empty when the quote is not in the source. */
+  private static List<GroundingWindow> windowsFor(AssessmentOutcome outcome) {
+    return outcome
+      .evidence()
+      .stream()
+      .map(e -> EvidenceGrounding.window("snap-1", snapshot().text(), e.quote()))
+      .filter(java.util.Optional::isPresent)
+      .map(java.util.Optional::get)
+      .toList();
   }
 
   private static AssessmentEntity.RecordCommand command(AssessmentOutcome outcome) {
     return new AssessmentEntity.RecordCommand(
-      "akka", "durable-execution", 1, outcome, List.of(snapshot()), null, false
+      "akka", "durable-execution", 1, outcome, windowsFor(outcome), null, false
     );
   }
 
@@ -50,18 +63,50 @@ class AssessmentEntityTest {
   }
 
   @Test
-  void refusesAGradeWhoseQuoteIsNotInTheSource() {
+  void refusesAGradeWhoseQuoteIsNotInTheWindowItWasGiven() {
+    // The adversarial case for the entity: a window from the right snapshot is supplied, but the
+    // quote is not in it. A caller that skipped its own check must still be refused here.
     var testKit = EventSourcedTestKit.of(AssessmentEntity::new);
     var outcome = new AssessmentOutcome.Graded(
       Grade.FIRST_CLASS,
       List.of(Evidence.fromPublicSource("snap-1", "replicates across all regions automatically", true))
     );
+    var realWindow = EvidenceGrounding
+      .window("snap-1", snapshot().text(), "work survives crashes and restarts")
+      .orElseThrow();
+    var command = new AssessmentEntity.RecordCommand(
+      "akka", "durable-execution", 1, outcome, List.of(realWindow), null, false
+    );
 
-    var result = testKit.method(AssessmentEntity::record).invoke(command(outcome));
+    var result = testKit.method(AssessmentEntity::record).invoke(command);
 
     assertThat(result.isError()).isTrue();
     assertThat(result.getError()).contains("does not appear in snapshot");
     assertThat(testKit.getAllEvents()).isEmpty();
+  }
+
+  @Test
+  void refusesAGradeWhenNoWindowWasSuppliedAtAll() {
+    var testKit = EventSourcedTestKit.of(AssessmentEntity::new);
+    var outcome = new AssessmentOutcome.Graded(
+      Grade.FIRST_CLASS,
+      List.of(Evidence.fromPublicSource("snap-1", "an invented capability claim", true))
+    );
+
+    // windowsFor cannot cut a window for a quote that is not in the source, so none is supplied.
+    var result = testKit.method(AssessmentEntity::record).invoke(command(outcome));
+
+    assertThat(result.isError()).isTrue();
+    assertThat(testKit.getAllEvents()).isEmpty();
+  }
+
+  @Test
+  void refusesAWindowThatWouldBreachThePayloadCeiling() {
+    // The bound is what keeps a command replicable; it is enforced where the window is built.
+    org.junit.jupiter.api.Assertions.assertThrows(
+      IllegalArgumentException.class,
+      () -> new GroundingWindow("snap-1", "x".repeat(GroundingWindow.MAX_CHARS + 1))
+    );
   }
 
   @Test
@@ -86,7 +131,7 @@ class AssessmentEntityTest {
       List.of(Evidence.fromPublicSource("snap-1", "work survives crashes and restarts", true))
     );
     var command = new AssessmentEntity.RecordCommand(
-      "akka", "durable-execution", 1, outcome, List.of(snapshot()), null, true
+      "akka", "durable-execution", 1, outcome, windowsFor(outcome), null, true
     );
 
     var result = testKit.method(AssessmentEntity::record).invoke(command);

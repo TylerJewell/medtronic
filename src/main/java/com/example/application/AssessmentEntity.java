@@ -8,7 +8,7 @@ import com.example.domain.AssessmentEvent;
 import com.example.domain.AssessmentOutcome;
 import com.example.domain.Evidence;
 import com.example.domain.EvidenceGrounding;
-import com.example.domain.SourceSnapshot;
+import com.example.domain.GroundingWindow;
 import java.time.Instant;
 import java.util.List;
 
@@ -41,7 +41,7 @@ public class AssessmentEntity extends EventSourcedEntity<Assessment, AssessmentE
   public Effect<Done> record(RecordCommand command) {
     var outcome = command.outcome();
 
-    var groundingFailure = groundingFailure(outcome, command.snapshots());
+    var groundingFailure = groundingFailure(outcome, command.windows());
     if (groundingFailure != null) {
       return effects().error(groundingFailure);
     }
@@ -129,7 +129,7 @@ public class AssessmentEntity extends EventSourcedEntity<Assessment, AssessmentE
   }
 
   /** Returns the reason a proposed outcome cannot be recorded, or null when it can. */
-  private String groundingFailure(AssessmentOutcome outcome, List<SourceSnapshot> snapshots) {
+  private String groundingFailure(AssessmentOutcome outcome, List<GroundingWindow> windows) {
     if (outcome == null) {
       return "An assessment must reach some conclusion, including 'unknown'.";
     }
@@ -140,7 +140,7 @@ public class AssessmentEntity extends EventSourcedEntity<Assessment, AssessmentE
       return null;
     }
     return EvidenceGrounding
-      .rejectionReason(evidence, snapshots == null ? List.of() : snapshots)
+      .rejectionReason(evidence, windows == null ? List.of() : windows)
       .orElse(null);
   }
 
@@ -184,7 +184,9 @@ public class AssessmentEntity extends EventSourcedEntity<Assessment, AssessmentE
   }
 
   /**
-   * @param snapshots everything retrieved during the task, against which the quotes are checked
+   * @param windows one bounded slice of retrieved text per cited snapshot, against which the quotes
+   *     are checked. Bounded rather than whole documents: a command carrying full pages would
+   *     breach the replication ceiling on the busiest path in the system.
    * @param independentSourceAvailable whether a non-vendor source exists for this pair
    */
   public record RecordCommand(
@@ -192,7 +194,7 @@ public class AssessmentEntity extends EventSourcedEntity<Assessment, AssessmentE
     String dimensionId,
     int rubricVersion,
     AssessmentOutcome outcome,
-    List<SourceSnapshot> snapshots,
+    List<GroundingWindow> windows,
     String triggeringSnapshotId,
     boolean independentSourceAvailable
   ) {}

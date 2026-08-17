@@ -4,8 +4,9 @@ import akka.javasdk.annotations.FunctionTool;
 import akka.javasdk.client.ComponentClient;
 import com.example.domain.AssessmentOutcome;
 import com.example.domain.Evidence;
+import com.example.domain.EvidenceGrounding;
 import com.example.domain.Grade;
-import com.example.domain.SourceSnapshot;
+import com.example.domain.GroundingWindow;
 import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
@@ -63,7 +64,7 @@ public class AssessmentTools {
       .method(FrameworkEntity::get)
       .invoke();
 
-    var snapshots = new ArrayList<SourceSnapshot>();
+    var windows = new ArrayList<GroundingWindow>();
     var evidence = new ArrayList<Evidence>();
     for (var i = 0; i < quotes.size(); i++) {
       var snapshotId = snapshotIds.get(i);
@@ -75,7 +76,11 @@ public class AssessmentTools {
         return "REJECTED: snapshot '" + snapshotId + "' was never retrieved. Fetch the source "
           + "with fetchSource first and quote from what it returns.";
       }
-      snapshots.add(snapshot);
+      var window = windowFor(snapshot, quotes.get(i));
+      if (window.isEmpty()) {
+        return notInSource(snapshot, quotes.get(i));
+      }
+      windows.add(window.get());
       try {
         evidence.add(
           Evidence.fromPublicSource(snapshotId, quotes.get(i), framework.isVendorUrl(snapshot.url()))
@@ -94,7 +99,7 @@ public class AssessmentTools {
       frameworkId,
       dimensionId,
       new AssessmentOutcome.Graded(parsed, evidence),
-      snapshots,
+      windows,
       independentAvailable
     );
   }
@@ -144,7 +149,7 @@ public class AssessmentTools {
       .method(FrameworkEntity::get)
       .invoke();
 
-    var snapshots = new ArrayList<SourceSnapshot>();
+    var windows = new ArrayList<GroundingWindow>();
     var evidence = new ArrayList<Evidence>();
     for (var i = 0; i < quotes.size(); i++) {
       var snapshot = componentClient
@@ -154,7 +159,11 @@ public class AssessmentTools {
       if (snapshot == null) {
         return "REJECTED: snapshot '" + snapshotIds.get(i) + "' was never retrieved.";
       }
-      snapshots.add(snapshot);
+      var window = windowFor(snapshot, quotes.get(i));
+      if (window.isEmpty()) {
+        return notInSource(snapshot, quotes.get(i));
+      }
+      windows.add(window.get());
       evidence.add(
         Evidence.fromPublicSource(
           snapshotIds.get(i), quotes.get(i), framework.isVendorUrl(snapshot.url())
@@ -162,7 +171,7 @@ public class AssessmentTools {
       );
     }
     return record(
-      frameworkId, dimensionId, new AssessmentOutcome.Contradicted(evidence), snapshots, false
+      frameworkId, dimensionId, new AssessmentOutcome.Contradicted(evidence), windows, false
     );
   }
 
@@ -170,7 +179,7 @@ public class AssessmentTools {
     String frameworkId,
     String dimensionId,
     AssessmentOutcome outcome,
-    List<SourceSnapshot> snapshots,
+    List<GroundingWindow> windows,
     boolean independentAvailable
   ) {
     var rubric = componentClient
@@ -188,7 +197,7 @@ public class AssessmentTools {
             dimensionId,
             rubric.version(),
             outcome,
-            snapshots,
+            windows,
             null,
             independentAvailable
           )
@@ -199,6 +208,37 @@ public class AssessmentTools {
       logger.info("assessment refused for {}:{} — {}", frameworkId, dimensionId, e.getMessage());
       return "REJECTED: " + e.getMessage();
     }
+  }
+
+  /**
+   * Cuts the bounded slice of stored text that contains the quote.
+   *
+   * <p>The window is derived from the snapshot the service retrieved, never from anything the model
+   * supplied, so a quote that was invented produces no window at all. The entity then re-checks the
+   * quote against the window it receives, which keeps the refusal at the component boundary while
+   * the payload stays small.
+   */
+  private java.util.Optional<GroundingWindow> windowFor(
+    com.example.domain.SourceSnapshot snapshot,
+    String quote
+  ) {
+    if (!snapshot.readable()) return java.util.Optional.empty();
+    return EvidenceGrounding.window(snapshot.snapshotId(), snapshot.text(), quote);
+  }
+
+  /** Explains a missing passage, distinguishing a truncated page from an invented quote. */
+  private static String notInSource(com.example.domain.SourceSnapshot snapshot, String quote) {
+    if (!snapshot.readable()) {
+      return "REJECTED: snapshot '" + snapshot.snapshotId() + "' could not be read, so nothing can "
+        + "be quoted from it. Use recordInaccessible for this dimension.";
+    }
+    if (snapshot.truncated()) {
+      return "REJECTED: that passage is not in the stored text of '" + snapshot.snapshotId()
+        + "'. That page was longer than the storage limit and was kept only up to the cut-off, so "
+        + "quote from earlier in the page, or use a more specific source URL.";
+    }
+    return "REJECTED: that passage does not appear in snapshot '" + snapshot.snapshotId()
+      + "'. Quote the source verbatim rather than paraphrasing or summarizing it.";
   }
 
   public static String assessmentId(String frameworkId, String dimensionId) {

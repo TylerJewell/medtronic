@@ -21,16 +21,21 @@ public record Rubric(int version, List<Dimension> dimensions) {
   }
 
   /**
-   * Adds a dimension, producing the next version. Existing dimensions are never altered, so a
+   * Appends a dimension, producing the next version. Existing dimensions are never altered, so a
    * comparison pinned to an earlier version stays renderable.
+   *
+   * <p>Deliberately total: this runs while replaying the journal, and a state transition that can
+   * throw makes an entity unrecoverable the moment one event fails it. Whether a dimension may be
+   * added at all is decided before the event is written; see {@link #alreadyHas}.
    */
-  public Rubric withDimension(Dimension dimension) {
-    if (dimensions.stream().anyMatch(d -> d.dimensionId().equals(dimension.dimensionId()))) {
-      throw new IllegalArgumentException("dimension already present: " + dimension.dimensionId());
-    }
+  public Rubric appended(Dimension dimension) {
     var next = new ArrayList<>(dimensions);
     next.add(dimension);
     return new Rubric(version + 1, next);
+  }
+
+  public boolean alreadyHas(String dimensionId) {
+    return dimensions.stream().anyMatch(d -> d.dimensionId().equals(dimensionId));
   }
 
   /**
