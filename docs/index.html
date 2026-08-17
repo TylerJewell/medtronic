@@ -75,17 +75,17 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
 <p class="lead">A service that discovers agentic-AI frameworks, assesses each one against a shared rubric, and serves the results as an evidence-backed comparison. A rating is stored only when its quoted passage is present in source text the service retrieved itself.</p>
 
 <div class="stats">
-  <div class="stat"><div class="stat-num">11</div><div class="stat-label">Components</div></div>
+  <div class="stat"><div class="stat-num">12</div><div class="stat-label">Components</div></div>
   <div class="stat"><div class="stat-num">13</div><div class="stat-label">Events</div></div>
   <div class="stat"><div class="stat-num">2</div><div class="stat-label">Endpoints</div></div>
   <div class="stat"><div class="stat-num">2</div><div class="stat-label">Views</div></div>
-  <div class="stat"><div class="stat-num">22</div><div class="stat-label">Domain Objects</div></div>
+  <div class="stat"><div class="stat-num">26</div><div class="stat-label">Domain Objects</div></div>
 </div>
 
 <div class="section-label">Diagrams</div>
 
 <details class="sec">
-  <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#F5C518"></span><span class="sec-title">Entity diagram</span><span class="sec-hint">4 entities &middot; 22 domain objects</span></summary>
+  <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#F5C518"></span><span class="sec-title">Entity diagram</span><span class="sec-hint">5 entities &middot; 26 domain objects</span></summary>
   <div class="sec-body">
   <div class="entity">
     <div class="ent-box">
@@ -153,6 +153,14 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
         <div class="ent-row"><span class="fname">contentHash</span><span class="ftype">String</span></div>
         <div class="ent-row"><span class="fname">text</span><span class="ftype">String</span></div>
         <div class="ent-row"><span class="fname">outcome</span><span class="ftype">RetrievalOutcome</span></div>
+        <div class="ent-row"><span class="fname">truncated</span><span class="ftype">boolean</span></div>
+      </div>
+    </div>
+
+    <div class="ent-box">
+      <div class="ent-title">ResearchActivityEntity <span style="font-weight:400;font-size:10px;color:#888">&middot; state</span></div>
+      <div class="ent-rows">
+        <div class="ent-row"><span class="fname">recent</span><span class="ftype">List&lt;TrackedTask&gt;</span></div>
       </div>
     </div>
 
@@ -359,6 +367,53 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
     </div>
 
     <div class="ent-box">
+      <div class="ent-title" style="background:#0A0A0A;border-bottom-color:#546E7A;color:#B0BEC5">GroundingWindow <span style="font-weight:400;font-size:10px;color:#888">&middot; domain object</span></div>
+      <div class="ent-rows">
+        <div class="ent-row"><span class="fname">snapshotId</span><span class="ftype">String</span></div>
+        <div class="ent-row"><span class="fname">text</span><span class="ftype">String, &le; 2000 chars</span></div>
+        <div class="ent-row"><span class="fname">MAX_CHARS</span><span class="ftype">2000</span></div>
+      </div>
+      <div class="ent-events"><div class="lbl">Referenced by</div>
+        <span class="ent-ev" style="color:#F5C518;border-color:#5a4a00">AssessmentEntity.RecordCommand</span>
+      </div>
+    </div>
+
+    <div class="ent-box">
+      <div class="ent-title" style="background:#0A0A0A;border-bottom-color:#546E7A;color:#B0BEC5">ResearchActivity <span style="font-weight:400;font-size:10px;color:#888">&middot; domain object</span></div>
+      <div class="ent-rows">
+        <div class="ent-row"><span class="fname">recent</span><span class="ftype">List&lt;TrackedTask&gt;</span></div>
+        <div class="ent-row"><span class="fname">MAX_TRACKED</span><span class="ftype">50</span></div>
+      </div>
+      <div class="ent-events"><div class="lbl">Referenced by</div>
+        <span class="ent-ev" style="color:#F5C518;border-color:#5a4a00">ResearchActivityEntity.state</span>
+      </div>
+    </div>
+
+    <div class="ent-box">
+      <div class="ent-title" style="background:#0A0A0A;border-bottom-color:#546E7A;color:#B0BEC5">ResearchActivity.TrackedTask <span style="font-weight:400;font-size:10px;color:#888">&middot; domain object</span></div>
+      <div class="ent-rows">
+        <div class="ent-row"><span class="fname">taskId</span><span class="ftype">String</span></div>
+        <div class="ent-row"><span class="fname">kind</span><span class="ftype">Kind</span></div>
+        <div class="ent-row"><span class="fname">subject</span><span class="ftype">String</span></div>
+        <div class="ent-row"><span class="fname">startedAt</span><span class="ftype">Instant</span></div>
+      </div>
+      <div class="ent-events"><div class="lbl">Referenced by</div>
+        <span class="ent-ev" style="color:#F5C518;border-color:#5a4a00">ResearchActivity.recent</span>
+      </div>
+    </div>
+
+    <div class="ent-box">
+      <div class="ent-title" style="background:#0A0A0A;border-bottom-color:#546E7A;color:#B0BEC5">ResearchActivity.Kind <span style="font-weight:400;font-size:10px;color:#888">&middot; domain object</span></div>
+      <div class="ent-rows">
+        <div class="ent-row"><span class="fname">RESEARCH_FRAMEWORK</span><span class="ftype">whole rubric</span></div>
+        <div class="ent-row"><span class="fname">DISCOVER_CANDIDATES</span><span class="ftype">one topic</span></div>
+      </div>
+      <div class="ent-events"><div class="lbl">Referenced by</div>
+        <span class="ent-ev" style="color:#F5C518;border-color:#5a4a00">TrackedTask.kind</span>
+      </div>
+    </div>
+
+    <div class="ent-box">
       <div class="ent-title" style="background:#0A0A0A;border-bottom-color:#546E7A;color:#B0BEC5">AccessPolicyCheck.Decision <span style="font-weight:400;font-size:10px;color:#888">&middot; domain object</span></div>
       <div class="ent-rows">
         <div class="ent-row"><span class="fname">verdict</span><span class="ftype">Verdict</span></div>
@@ -415,11 +470,11 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
 
       <line x1="115" y1="140" x2="575" y2="140" stroke="#8a8a8a"/>
       <polygon points="575,140 568,136 568,144" fill="#8a8a8a"/>
-      <text x="345" y="134" fill="#aaa">record(FIRST_CLASS, quote, snapshotId)</text>
+      <text x="345" y="134" fill="#aaa">record(FIRST_CLASS, quote, window cut from stored text)</text>
 
       <path d="M 585 165 L 640 165 L 640 190 L 585 190" fill="none" stroke="#F5C518"/>
       <polygon points="585,190 592,186 592,194" fill="#F5C518"/>
-      <text x="700" y="180" fill="#F5C518">is the quote verbatim in that snapshot?</text>
+      <text x="700" y="180" fill="#F5C518">is the quote verbatim in that window?</text>
 
       <line x1="575" y1="215" x2="115" y2="215" stroke="#6a6a6a" stroke-dasharray="4 3"/>
       <polygon points="115,215 122,211 122,219" fill="#6a6a6a"/>
@@ -439,12 +494,13 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
     <div class="legend-item"><span class="legend-bar" style="background:#F5C518"></span>event / persist</div>
     <div class="legend-item"><span class="legend-bar" style="background:#6a6a6a;height:0;border-top:1px dashed #6a6a6a"></span>reply / projection</div>
   </div>
-  <p class="comp-desc">The refusal in the middle is the normal path, not an error branch. The analyst proposes a grade, the entity finds the quoted passage absent from the stored snapshot and returns the reason, and the analyst records the dimension as unknown instead. A grade survives only when its passage is present in retrieved text.</p>
+  <p class="comp-desc">The refusal in the middle is the normal path, not an error branch. The analyst proposes a grade, the entity finds the quoted passage absent, returns the reason, and the analyst records the dimension as unknown instead. A grade survives only when its passage is present in retrieved text.</p>
+  <p class="comp-desc">The entity is given a bounded window cut from the stored snapshot rather than the whole page. A window is produced only by locating the quote inside retrieved text, so a passage nobody can find yields nothing to check against, and the command stays small enough to replicate.</p>
   </div>
 </details>
 
 <details class="sec">
-  <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#F5C518"></span><span class="sec-title">Component graph</span><span class="sec-hint">3 layers &middot; 11 components</span></summary>
+  <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#F5C518"></span><span class="sec-title">Component graph</span><span class="sec-hint">3 layers &middot; 12 components</span></summary>
   <div class="sec-body">
     <div class="dg-layer"><div class="dg-layer-label">Edge</div><div class="dg-nodes">
       <div class="node ext"><div class="nt">External</div><div class="nn">Browser</div></div>
@@ -460,6 +516,7 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
       <div class="node ese"><div class="nt">Event Sourced Entity</div><div class="nn">AssessmentEntity</div></div>
       <div class="node ese"><div class="nt">Event Sourced Entity</div><div class="nn">RubricEntity</div></div>
       <div class="node kve"><div class="nt">Key Value Entity</div><div class="nn">SourceSnapshotEntity</div></div>
+      <div class="node kve"><div class="nt">Key Value Entity</div><div class="nn">ResearchActivityEntity</div></div>
     </div></div>
     <div class="dg-layer"><div class="dg-layer-label">Read model</div><div class="dg-nodes">
       <div class="node view"><div class="nt">View</div><div class="nn">FrameworkDirectoryView</div></div>
@@ -483,6 +540,7 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
   <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#fff"></span><span class="sec-title">ResearchConsoleEndpoint</span><span class="sec-type">HTTP Endpoint</span><span class="sec-id mono">/</span><span class="sec-hint">Every page and form target</span></summary>
   <div class="sec-body">
     <p class="comp-desc">Serves the console. Pages are generated per request rather than read from <span class="mono">static-resources</span>, because classpath files are fixed when the service is built and a matrix drawn from live assessments is not. Rendering reads stored data only: it starts no retrieval and calls no model, so the same comparison drawn twice yields the same values. Reads the rubric on each page load and seeds version 1 on first use.</p>
+    <p class="comp-desc">Every route is gated by <span class="mono">ConsoleAuth</span> before it does anything. The console starts model work and remembers declined candidates, so an anonymous caller could spend money and narrow the watchlist — which is the failure the system exists to prevent.</p>
     <div class="code">
       <div class="code-bar mono">ResearchConsoleEndpoint.java</div>
       <div class="code-body mono"><span class="an">@HttpEndpoint</span>
@@ -563,14 +621,15 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
 <details class="sec">
   <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#F5C518"></span><span class="sec-title">AssessmentEntity</span><span class="sec-type">Event Sourced Entity</span><span class="sec-id mono">assessment</span><span class="sec-hint">Refuses a grade its evidence does not support</span></summary>
   <div class="sec-body">
-    <p class="comp-desc">One framework judged on one dimension, keyed <span class="mono">frameworkId:dimensionId</span>. A graded outcome is rejected unless every quoted passage it rests on appears in a snapshot the service retrieved. The refusal happens here rather than in a prompt: a model that invents a capability also invents a citation for it, so a defence that consults the model does not hold. A grade resting only on the framework's own publisher is also refused when an independent source exists. The journal is the supersession history.</p>
+    <p class="comp-desc">One framework judged on one dimension, keyed <span class="mono">frameworkId:dimensionId</span>. A graded outcome is rejected unless every quoted passage it rests on appears in the window cut from the snapshot it cites. The refusal happens here rather than in a prompt: a model that invents a capability also invents a citation for it, so a defence that consults the model does not hold. A grade resting only on the framework's own publisher is also refused when an independent source exists. The journal is the supersession history.</p>
+    <p class="comp-desc">The command carries bounded windows rather than whole documents. Entity state and command payloads above roughly a megabyte stop replicating, and a page of documentation can exceed that on its own, so shipping full text would break the path every recorded rating travels.</p>
     <div class="code">
       <div class="code-bar mono">AssessmentEntity.java</div>
       <div class="code-body mono"><span class="an">@Component</span>(id = <span class="st">"assessment"</span>)
 <span class="kw">public class</span> <span class="ty">AssessmentEntity</span> <span class="kw">extends</span> <span class="ty">EventSourcedEntity</span>&lt;<span class="ty">Assessment</span>, <span class="ty">AssessmentEvent</span>&gt; {
 
   <span class="kw">public</span> <span class="ty">Effect</span>&lt;<span class="ty">Done</span>&gt; <span class="fn">record</span>(<span class="ty">RecordCommand</span> command) {
-    <span class="kw">var</span> groundingFailure = <span class="fn">groundingFailure</span>(command.<span class="fn">outcome</span>(), command.<span class="fn">snapshots</span>());
+    <span class="kw">var</span> groundingFailure = <span class="fn">groundingFailure</span>(command.<span class="fn">outcome</span>(), command.<span class="fn">windows</span>());
     <span class="kw">if</span> (groundingFailure != <span class="kw">null</span>) <span class="kw">return</span> <span class="fn">effects</span>().<span class="fn">error</span>(groundingFailure);
 
     <span class="kw">if</span> (command.<span class="fn">outcome</span>() <span class="kw">instanceof</span> AssessmentOutcome.<span class="ty">Graded</span> graded
@@ -582,6 +641,12 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
     }
     ...
   }
+
+  <span class="kw">public record</span> <span class="ty">RecordCommand</span>(
+    <span class="ty">String</span> frameworkId, <span class="ty">String</span> dimensionId, <span class="kw">int</span> rubricVersion,
+    <span class="ty">AssessmentOutcome</span> outcome,
+    <span class="ty">List</span>&lt;<span class="ty">GroundingWindow</span>&gt; windows,   <span class="cm">// bounded, not whole documents</span>
+    <span class="ty">String</span> triggeringSnapshotId, <span class="kw">boolean</span> independentSourceAvailable) {}
 }</div>
     </div>
   </div>
@@ -591,6 +656,7 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
   <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#F5C518"></span><span class="sec-title">RubricEntity</span><span class="sec-type">Event Sourced Entity</span><span class="sec-id mono">rubric</span><span class="sec-hint">Versioned criteria, one instance</span></summary>
   <div class="sec-body">
     <p class="comp-desc">The criteria every framework is judged against, held under the single key <span class="mono">active</span>. Adding a dimension produces a new version and leaves existing dimensions untouched; a dimension is retired rather than removed, so a comparison pinned to an earlier version stays readable. Version 1 carries ten engineering criteria. Regulated-industry criteria are added by extending this list, not by changing code.</p>
+    <p class="comp-desc">Whether a dimension may be added is decided in the command handler, before any event is written, which leaves <span class="mono">applyEvent</span> total. A state transition that can throw makes an entity unrecoverable the moment one event fails it, so replay is kept free of anything that can refuse.</p>
     <div class="code">
       <div class="code-bar mono">RubricEntity.java</div>
       <div class="code-body mono"><span class="an">@Component</span>(id = <span class="st">"rubric"</span>)
@@ -598,13 +664,20 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
 
   <span class="kw">public static final</span> <span class="ty">String</span> ID = <span class="st">"active"</span>;
 
-  <span class="cm">/** Stops a dimension being assessed without removing it. */</span>
-  <span class="kw">public</span> <span class="ty">Effect</span>&lt;<span class="ty">Done</span>&gt; <span class="fn">retireDimension</span>(<span class="ty">String</span> dimensionId) {
-    <span class="kw">if</span> (<span class="fn">currentState</span>().<span class="fn">find</span>(dimensionId).<span class="fn">isEmpty</span>()) {
-      <span class="kw">return</span> <span class="fn">effects</span>().<span class="fn">error</span>(<span class="st">"No such dimension: "</span> + dimensionId);
+  <span class="kw">public</span> <span class="ty">Effect</span>&lt;<span class="ty">Done</span>&gt; <span class="fn">addDimension</span>(Rubric.<span class="ty">Dimension</span> dimension) {
+    <span class="cm">// Decided here, before the event exists. applyEvent must stay total so replay cannot fail.</span>
+    <span class="kw">if</span> (<span class="fn">currentState</span>().<span class="fn">alreadyHas</span>(dimension.<span class="fn">dimensionId</span>())) {
+      <span class="kw">return</span> <span class="fn">effects</span>().<span class="fn">reply</span>(Done.<span class="fn">getInstance</span>());
     }
-    <span class="kw">return</span> <span class="fn">effects</span>().<span class="fn">persist</span>(<span class="kw">new</span> RubricEvent.<span class="ty">DimensionRetired</span>(dimensionId))
-      .<span class="fn">thenReply</span>(s -> Done.<span class="fn">getInstance</span>());
+    ...
+  }
+
+  <span class="an">@Override</span>
+  <span class="kw">public</span> <span class="ty">Rubric</span> <span class="fn">applyEvent</span>(<span class="ty">RubricEvent</span> event) {
+    <span class="kw">return switch</span> (event) {
+      <span class="kw">case</span> RubricEvent.<span class="ty">DimensionAdded</span> e -> <span class="fn">currentState</span>().<span class="fn">appended</span>(e.<span class="fn">dimension</span>());
+      <span class="kw">case</span> RubricEvent.<span class="ty">DimensionRetired</span> e -> <span class="fn">currentState</span>().<span class="fn">retire</span>(e.<span class="fn">dimensionId</span>());
+    };
   }
 }</div>
     </div>
@@ -615,8 +688,9 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
   <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#28C840"></span><span class="sec-title">SourceSnapshotEntity</span><span class="sec-type">Key Value Entity</span><span class="sec-id mono">source-snapshot</span><span class="sec-hint">Write-once record of retrieved text</span></summary>
   <div class="sec-body">
     <p class="comp-desc">What was retrieved from one source at one moment. Writes are idempotent and never overwrite: a re-fetch stores a new snapshot under a new id. That is what lets a quote be checked against exactly the text it was drawn from, and lets a comparison produced months ago be regenerated with the same values.</p>
+    <p class="comp-desc">Stored text is capped at 400,000 characters, and a page that ran past the cap is marked truncated. The mark matters: without it, a quote taken from the tail of a very long page would fail to ground and look invented, when the real cause is that the tail was never stored.</p>
     <div class="code">
-      <div class="code-bar mono">SourceSnapshotEntity.java</div>
+      <div class="code-bar mono">SourceSnapshotEntity.java &middot; SourceSnapshot.java</div>
       <div class="code-body mono"><span class="an">@Component</span>(id = <span class="st">"source-snapshot"</span>)
 <span class="kw">public class</span> <span class="ty">SourceSnapshotEntity</span> <span class="kw">extends</span> <span class="ty">KeyValueEntity</span>&lt;<span class="ty">SourceSnapshot</span>&gt; {
 
@@ -626,6 +700,34 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
       <span class="kw">return</span> <span class="fn">effects</span>().<span class="fn">reply</span>(Done.<span class="fn">getInstance</span>());
     }
     <span class="kw">return</span> <span class="fn">effects</span>().<span class="fn">updateState</span>(snapshot).<span class="fn">thenReply</span>(Done.<span class="fn">getInstance</span>());
+  }
+}
+
+<span class="cm">/** Stores what fits and records that the rest was dropped. */</span>
+<span class="kw">public static</span> <span class="ty">SourceSnapshot</span> <span class="fn">retrieved</span>(..., <span class="ty">String</span> text) {
+  <span class="kw">var</span> overlong = text != <span class="kw">null</span> &amp;&amp; text.<span class="fn">length</span>() > MAX_TEXT_CHARS;   <span class="cm">// 400_000</span>
+  <span class="kw">var</span> kept = overlong ? text.<span class="fn">substring</span>(<span class="num">0</span>, MAX_TEXT_CHARS) : text;
+  <span class="kw">return new</span> <span class="ty">SourceSnapshot</span>(..., kept, RetrievalOutcome.<span class="ty">RETRIEVED</span>, overlong);
+}</div>
+    </div>
+  </div>
+</details>
+
+<details class="sec">
+  <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#28C840"></span><span class="sec-title">ResearchActivityEntity</span><span class="sec-type">Key Value Entity</span><span class="sec-id mono">research-activity</span><span class="sec-hint">Which runs were started</span></summary>
+  <div class="sec-body">
+    <p class="comp-desc">Remembers the task ids of started research runs so the console can report work in progress. A single instance under <span class="mono">recent</span>, bounded to the last 50 entries: a list that only appends would grow until it stopped replicating.</p>
+    <p class="comp-desc">It holds ids and subjects, not results. The runtime already owns task state, and copying it here would create a second version of the truth that could disagree with the first — so the activity page asks the runtime for each status instead, and a run that has finished cannot still be shown as running.</p>
+    <div class="code">
+      <div class="code-bar mono">ResearchActivityEntity.java</div>
+      <div class="code-body mono"><span class="an">@Component</span>(id = <span class="st">"research-activity"</span>)
+<span class="kw">public class</span> <span class="ty">ResearchActivityEntity</span> <span class="kw">extends</span> <span class="ty">KeyValueEntity</span>&lt;<span class="ty">ResearchActivity</span>&gt; {
+
+  <span class="kw">public static final</span> <span class="ty">String</span> ID = <span class="st">"recent"</span>;
+
+  <span class="kw">public</span> <span class="ty">Effect</span>&lt;<span class="ty">Done</span>&gt; <span class="fn">started</span>(ResearchActivity.<span class="ty">TrackedTask</span> task) {
+    <span class="kw">return</span> <span class="fn">effects</span>().<span class="fn">updateState</span>(<span class="fn">currentState</span>().<span class="fn">started</span>(task))
+      .<span class="fn">thenReply</span>(Done.<span class="fn">getInstance</span>());
   }
 }</div>
     </div>
@@ -762,6 +864,7 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
   <summary><span class="chev">&#9654;</span><span class="sec-dot" style="background:#fff"></span><span class="sec-title">Public routes</span><span class="sec-type">API surface</span><span class="sec-id mono">12 routes</span><span class="sec-hint">8 pages, 4 form targets</span></summary>
   <div class="sec-body">
     <p class="comp-desc">The console has no client-side scripting. Navigation is hyperlinks and mutation is a form post followed by a 303 redirect, so a reload never resubmits. Progress at <span class="mono">/activity</span> uses a meta refresh, because server-sent events and WebSockets both require JavaScript. Every route requires an access control list admitting internet traffic, which is not the default.</p>
+    <p class="comp-desc">Every route also requires HTTP Basic credentials. Basic rather than a bearer token for the same reason the pages carry no script: a browser sends Basic credentials on ordinary navigation, while a bearer token needs JavaScript to attach. Credentials come from the environment and have no default — with no password set the console answers 503, so a deployment that forgets to configure one is unreachable rather than open. Basic credentials travel in clear, so put TLS in front of anything beyond localhost.</p>
     <div class="code">
       <div class="code-bar mono">ResearchConsoleEndpoint.java &middot; ConsoleAssetsEndpoint.java</div>
       <div class="code-body mono"><span class="cm">Pages</span>
@@ -778,7 +881,11 @@ details[open]>summary .chev{transform:rotate(90deg);color:var(--yellow)}
 <span class="kw">POST</span> /candidates/{frameworkId}/accept     <span class="cm">303 -> /framework/{id}</span>
 <span class="kw">POST</span> /candidates/{frameworkId}/reject     <span class="cm">reason required; 400 without it</span>
 <span class="kw">POST</span> /framework/{frameworkId}/research    <span class="cm">303 -> /activity</span>
-<span class="kw">POST</span> /discovery/run                       <span class="cm">topic required; 303 -> /activity</span></div>
+<span class="kw">POST</span> /discovery/run                       <span class="cm">topic required; 303 -> /activity</span>
+
+<span class="cm">Responses common to every route</span>
+<span class="num">401</span>  no or wrong credentials              <span class="cm">WWW-Authenticate: Basic realm="Framework Research"</span>
+<span class="num">503</span>  RESEARCH_CONSOLE_PASSWORD unset      <span class="cm">refuses rather than serving unprotected</span></div>
     </div>
   </div>
 </details>

@@ -1,6 +1,6 @@
 attestations:
   CONTENT-TONE:
     ref: rubric=P1-superlatives,P2-persuasion,P3-facts-not-promises,P4-machine-filler,P5-marketing-voice,P6-states-limitations,P7-rhetorical-triad|7/7
-      pass|content=21223e5665ab1f276a32405bec68c384c9f7a2fd
+      pass after trimming one flourish in the AssessmentEntity payload note|content=fcc11c27526103a2e4a4bf8cad2b3325f0090517
     by: attest
-    at: "2026-08-17T19:45:34Z"
+    at: "2026-08-17T23:18:28Z"
