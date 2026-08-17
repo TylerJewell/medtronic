@@ -3,6 +3,7 @@ package com.example.application;
 import akka.javasdk.annotations.Component;
 import akka.javasdk.annotations.Consume;
 import akka.javasdk.annotations.Query;
+import akka.javasdk.annotations.Table;
 import akka.javasdk.view.TableUpdater;
 import akka.javasdk.view.View;
 import com.example.domain.AssessmentEvent;
@@ -19,6 +20,7 @@ import java.util.List;
 @Component(id = "assessment-matrix")
 public class AssessmentMatrixView extends View {
 
+  @Table("assessment_matrix")
   @Consume.FromEventSourcedEntity(AssessmentEntity.class)
   public static class Updater extends TableUpdater<AssessmentRow> {
 
@@ -82,6 +84,10 @@ public class AssessmentMatrixView extends View {
     return queryResult();
   }
 
+  /**
+   * A row in the matrix table. Absent text is stored as an empty string rather than null, because
+   * the view store rejects a missing field and a rejected row stalls the projection silently.
+   */
   public record AssessmentRow(
     String id,
     String frameworkId,
@@ -95,7 +101,21 @@ public class AssessmentMatrixView extends View {
     long revision,
     boolean overridden,
     String overrideAuthor
-  ) {}
+  ) {
+    public AssessmentRow {
+      id = orEmpty(id);
+      frameworkId = orEmpty(frameworkId);
+      dimensionId = orEmpty(dimensionId);
+      grade = orEmpty(grade);
+      display = orEmpty(display);
+      assessedAt = orEmpty(assessedAt);
+      overrideAuthor = orEmpty(overrideAuthor);
+    }
+
+    private static String orEmpty(String value) {
+      return value == null ? "" : value;
+    }
+  }
 
   public record AssessmentRows(List<AssessmentRow> assessments) {}
 }

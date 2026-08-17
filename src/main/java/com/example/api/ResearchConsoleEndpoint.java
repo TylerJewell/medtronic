@@ -295,9 +295,9 @@ public class ResearchConsoleEndpoint extends AbstractHttpEndpoint {
     return rows
       .stream()
       .map(FrameworkRow::proposedAt)
-      .filter(java.util.Objects::nonNull)
+      .filter(at -> at != null && !at.isEmpty())
       .max(String::compareTo)
-      .orElse(null);
+      .orElse("");
   }
 
   private Map<String, SourceSnapshot> snapshotsFor(Assessment assessment) {

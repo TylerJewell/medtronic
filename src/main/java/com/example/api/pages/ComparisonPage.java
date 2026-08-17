@@ -83,7 +83,11 @@ public final class ComparisonPage {
       .append(" rejected · ")
       .append(coverage.pendingProposals())
       .append(" awaiting a decision · discovery last ran ")
-      .append(Html.esc(coverage.discoveryLastRan() == null ? "never" : coverage.discoveryLastRan()))
+      .append(Html.esc(
+        coverage.discoveryLastRan() == null || coverage.discoveryLastRan().isEmpty()
+          ? "never"
+          : coverage.discoveryLastRan()
+      ))
       .append("<br>")
       .append(unknownCells)
       .append(" of ")

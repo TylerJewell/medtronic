@@ -3,6 +3,7 @@ package com.example.application;
 import akka.javasdk.annotations.Component;
 import akka.javasdk.annotations.Consume;
 import akka.javasdk.annotations.Query;
+import akka.javasdk.annotations.Table;
 import akka.javasdk.view.TableUpdater;
 import akka.javasdk.view.View;
 import com.example.domain.Framework;
@@ -13,6 +14,7 @@ import java.util.List;
 @Component(id = "framework-directory")
 public class FrameworkDirectoryView extends View {
 
+  @Table("framework_directory")
   @Consume.FromEventSourcedEntity(FrameworkEntity.class)
   public static class Updater extends TableUpdater<FrameworkRow> {
 
@@ -70,6 +72,11 @@ public class FrameworkDirectoryView extends View {
     return queryResult();
   }
 
+  /**
+   * A row in the directory table. Absent text is stored as an empty string rather than null: the
+   * view store rejects a missing field outright, and a rejected row silently stalls the whole
+   * projection rather than failing the write that caused it.
+   */
   public record FrameworkRow(
     String frameworkId,
     String displayName,
@@ -82,6 +89,21 @@ public class FrameworkDirectoryView extends View {
     boolean relatedToThisSystem,
     int sourceCount
   ) {
+    public FrameworkRow {
+      frameworkId = orEmpty(frameworkId);
+      displayName = orEmpty(displayName);
+      publisher = orEmpty(publisher);
+      state = orEmpty(state);
+      stateReason = orEmpty(stateReason);
+      rationale = orEmpty(rationale);
+      topic = orEmpty(topic);
+      proposedAt = orEmpty(proposedAt);
+    }
+
+    private static String orEmpty(String value) {
+      return value == null ? "" : value;
+    }
+
     FrameworkRow withState(String next, String reason) {
       return new FrameworkRow(
         frameworkId, displayName, publisher, next, reason, rationale, topic, proposedAt,

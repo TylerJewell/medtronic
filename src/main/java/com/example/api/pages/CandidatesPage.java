@@ -77,7 +77,7 @@ public final class CandidatesPage {
   }
 
   private static String pending(String proposedAt, Instant now) {
-    if (proposedAt == null) return "";
+    if (proposedAt == null || proposedAt.isEmpty()) return "";
     var days = Duration.between(Instant.parse(proposedAt), now).toDays();
     return " · pending " + days + (days == 1 ? " day" : " days");
   }
