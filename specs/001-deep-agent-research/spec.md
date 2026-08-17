@@ -275,15 +275,17 @@ Verify it contains exactly the changes since the previous digest and nothing alr
 - **FR-027**: Researchers MUST be able to correct or override an assessment, with the override, its
   author, and its justification recorded and visibly distinguished from system-produced assessments.
 
-**Open decisions**
+**Resolved decisions**
 
-- **FR-028**: The evaluation rubric MUST include [NEEDS CLARIFICATION: should the rubric carry
-  regulated-industry dimensions — auditability of agent decisions, data residency, validation
-  evidence for a quality system, on-premises deployability — or only general engineering dimensions?]
-- **FR-029**: Researchers MUST reach the system through [NEEDS CLARIFICATION: a programmatic interface
-  only, a browsable web report, or a pushed digest to an existing channel?]
-- **FR-030**: The corpus MUST be drawn from [NEEDS CLARIFICATION: public sources only, or also internal
-  Medtronic material such as prior evaluations, private repositories, and vendor NDA documents?]
+- **FR-028**: The evaluation rubric MUST carry general engineering dimensions in version 1.
+  Regulated-industry dimensions — auditability of agent decisions, data residency, validation evidence,
+  on-premises deployability — are added as a later rubric version. Because the rubric is versioned data
+  (FR-005), this is a content change rather than a structural one.
+- **FR-029**: Researchers MUST reach the system through a browsable web console rendered as HTML and
+  CSS with no client-side scripting, served by the system itself.
+- **FR-030**: The corpus MUST be drawn from public sources only. Every evidence item MUST nonetheless
+  carry a classification, fixed at public in this release, so that widening the corpus later is a
+  change to what is permitted rather than a change to what is recorded.
 
 ### Key Entities
 

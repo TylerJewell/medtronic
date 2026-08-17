@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — 3 open (FR-028 rubric scope, FR-029 delivery surface, FR-030 corpus scope)
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -49,7 +49,8 @@
   researcher actions — one is a real gap in the ecosystem's documentation, the other is a fixable
   retrieval problem.
 
-**Remaining open items**: the three [NEEDS CLARIFICATION] markers are presented to the researcher as
-Q1–Q3. Each has a documented working default in the Assumptions section (A-003 covers FR-030), so
-`/akka:plan` can proceed on the defaults if the answers are deferred; the answers change rubric
-content and delivery surface, not the feature's structure.
+**Iteration 2 — clarifications resolved.** FR-029 was answered by the researcher: a web console in
+plain HTML and CSS with no client-side scripting. FR-028 and FR-030 were resolved during planning
+(research R-009) and the reasoning is recorded there. Both resolutions are content decisions rather
+than structural ones — the rubric is versioned data, and evidence carries a classification field from
+the outset — so neither constrains the design. All checklist items now pass.
