@@ -97,7 +97,7 @@ read `Unknown — no source found`. No model and no network involved.
 ### Tests for User Story 1
 
 - [X] T030 [P] [US1] Contract test: every page returns 200 text/html in src/test/java/com/example/api/ConsolePagesTest.java
-- [ ] T031 [P] [US1] Test a comparison of a framework with assessments renders graded and Unknown cells in src/test/java/com/example/api/ComparisonRenderingTest.java
+- [X] T031 [P] [US1] Test a comparison of a framework with assessments renders graded and Unknown cells in src/test/java/com/example/api/ComparisonRenderingTest.java
 
 ### Implementation for User Story 1
 
